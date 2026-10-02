@@ -4,7 +4,7 @@ Tags: cron, scheduled tasks, wp-cron, debug, developer
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.14
+Stable tag: 1.0.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ No. Logging is lightweight, and a daily cleanup deletes entries older than 7 day
 A cron is overdue when its scheduled time has passed but it hasn't run yet. This usually happens because WP-Cron only runs when someone visits your site. In development environments with no traffic, crons can pile up.
 
 == Changelog ==
+
+= 1.0.15 =
+* Fixed: uninstall deletes data only when the opt-in is clearly on (1, true, yes or on), not for a value set to "false" or "no".
 
 = 1.0.14 =
 * Runs by a server cron (wp cron event run) appear in the Run Log, so the cron doctor sees them.
@@ -145,6 +148,9 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 * Tooltips explaining each action
 
 == Upgrade Notice ==
+
+= 1.0.15 =
+Uninstall deletes data only when the opt-in is clearly on.
 
 = 1.0.14 =
 Server cron runs appear in the Run Log.

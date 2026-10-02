@@ -85,6 +85,7 @@ function dragoncronmanager_test_forced_result( bool $wp_error ) {
  */
 class DragonCronManager_Test_Wpdb {
 	public string $prefix   = 'wp_';
+	public string $options  = 'wp_options';
 	public array $queries   = array();
 	public $query_result    = true;
 
@@ -253,6 +254,27 @@ function wp_unschedule_event( $timestamp, $hook, $args = array(), $wp_error = fa
 		unset( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ] );
 	}
 	return true;
+}
+
+// Core: unschedules every event of the hook with these args; returns how many.
+function wp_clear_scheduled_hook( $hook, $args = array(), $wp_error = false ) {
+	unset( $wp_error );
+	$key     = md5( serialize( $args ) );
+	$cleared = 0;
+	foreach ( $GLOBALS['dragoncronmanager_test_cron'] as $timestamp => $hooks ) {
+		if ( ! isset( $hooks[ $hook ][ $key ] ) ) {
+			continue;
+		}
+		unset( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ][ $hook ][ $key ] );
+		if ( empty( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ][ $hook ] ) ) {
+			unset( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ][ $hook ] );
+		}
+		if ( empty( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ] ) ) {
+			unset( $GLOBALS['dragoncronmanager_test_cron'][ $timestamp ] );
+		}
+		++$cleared;
+	}
+	return $cleared;
 }
 
 function wp_next_scheduled( $hook, $args = array() ) {
