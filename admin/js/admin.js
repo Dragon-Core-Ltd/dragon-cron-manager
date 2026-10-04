@@ -340,7 +340,7 @@
 
     /**
      * Cron doctor: run the diagnosis and render findings.
-     * Findings are rendered with .text() — server strings only, no HTML.
+     * Findings are rendered with .text() - server strings only, no HTML.
      */
     $(document).on('click', '.dcm-diagnose-btn', function() {
         const $btn = $(this);

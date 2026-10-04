@@ -21,6 +21,8 @@ $GLOBALS['dragoncronmanager_test_schedule_results']  = array();
 $GLOBALS['dragoncronmanager_test_option_write_fail'] = false;
 $GLOBALS['dragoncronmanager_test_option_writes_left'] = null;
 $GLOBALS['dragoncronmanager_test_actions']           = array();
+$GLOBALS['dragoncronmanager_test_action_meta']       = array();
+$GLOBALS['dragoncronmanager_test_current_action']    = array();
 $GLOBALS['dragoncronmanager_test_fired']             = array();
 
 /**
@@ -33,7 +35,14 @@ function dragoncronmanager_test_reset(): void {
 	$GLOBALS['dragoncronmanager_test_option_write_fail'] = false;
 	$GLOBALS['dragoncronmanager_test_option_writes_left'] = null;
 	$GLOBALS['dragoncronmanager_test_actions']           = array();
+	$GLOBALS['dragoncronmanager_test_action_meta']       = array();
+	$GLOBALS['dragoncronmanager_test_current_action']    = array();
 	$GLOBALS['dragoncronmanager_test_fired']             = array();
+	$GLOBALS['dragoncronmanager_test_dbdelta']           = array();
+	$GLOBALS['dragoncronmanager_test_dbdelta_creates']   = true;
+	$GLOBALS['dragoncronmanager_test_transients']        = array();
+	$GLOBALS['dragoncronmanager_test_http_response']     = array( 'response' => array( 'code' => 200 ), 'headers' => array() );
+	$GLOBALS['dragoncronmanager_test_http_requests']     = array();
 	$GLOBALS['wpdb']                                     = new DragonCronManager_Test_Wpdb();
 	$GLOBALS['dragoncronmanager_test_timezone']          = 'UTC';
 	$GLOBALS['dragoncronmanager_test_denied_caps']       = array();
@@ -41,6 +50,12 @@ function dragoncronmanager_test_reset(): void {
 	$GLOBALS['dragoncronmanager_test_filters']           = array();
 	$GLOBALS['dragoncronmanager_test_doing_cron']        = false;
 	$GLOBALS['dragoncronmanager_test_menu_pages']        = array();
+	$GLOBALS['dragoncronmanager_test_is_admin']          = false;
+	$GLOBALS['dragoncronmanager_test_doing_ajax']        = false;
+	// The nonce wp_verify_nonce() accepts per action, and a request carrying
+	// it in the field admin.js sends, as every screen request does.
+	$GLOBALS['dragoncronmanager_test_nonces']            = array( 'dragoncronmanager_admin_nonce' => 'test-nonce' );
+	$_REQUEST                                            = array( 'nonce' => 'test-nonce' );
 }
 
 /**
@@ -88,10 +103,73 @@ class DragonCronManager_Test_Wpdb {
 	public string $options  = 'wp_options';
 	public array $queries   = array();
 	public $query_result    = true;
+	public int $insert_id   = 0;
+	/** Rows written with insert(), per table, keyed by id. */
+	public array $rows      = array();
+	/** Tables SHOW TABLES finds. */
+	public array $tables    = array();
+	/** What get_var() returns for any query that is not SHOW TABLES. */
+	public $get_var_result  = null;
+	/** What get_results() returns. */
+	public array $results   = array();
 
 	public function query( $sql ) {
 		$this->queries[] = $sql;
 		return $this->query_result;
+	}
+
+	// Core: inserts the row, sets insert_id, returns the number of rows or false.
+	public function insert( $table, $data, $format = null ) {
+		unset( $format );
+		$this->insert_id = 0;
+		if ( false === $this->query_result ) {
+			return false;
+		}
+		$id                         = count( $this->rows[ $table ] ?? array() ) + 1;
+		$this->rows[ $table ][ $id ] = array( 'id' => $id ) + $data;
+		$this->insert_id            = $id;
+		return 1;
+	}
+
+	// Core: updates the rows matching $where, returns how many or false.
+	public function update( $table, $data, $where, $format = null, $where_format = null ) {
+		unset( $format, $where_format );
+		if ( false === $this->query_result ) {
+			return false;
+		}
+		$updated = 0;
+		foreach ( $this->rows[ $table ] ?? array() as $id => $row ) {
+			if ( array_intersect_key( $row, $where ) == $where ) {
+				$this->rows[ $table ][ $id ] = array_merge( $row, $data );
+				++$updated;
+			}
+		}
+		return $updated;
+	}
+
+	public function get_var( $sql ) {
+		$this->queries[] = $sql;
+		if ( preg_match( "/^SHOW TABLES LIKE '(.+)'$/", (string) $sql, $m ) ) {
+			// The pattern arrives quoted by prepare() and LIKE-escaped by esc_like().
+			$name = (string) preg_replace( '/\\\\(.)/', '$1', stripslashes( $m[1] ) );
+			return in_array( $name, $this->tables, true ) ? $name : null;
+		}
+		return $this->get_var_result;
+	}
+
+	public function get_results( $sql, $output = 'OBJECT' ) {
+		unset( $output );
+		$this->queries[] = $sql;
+		return $this->results;
+	}
+
+	public function get_charset_collate() {
+		return 'DEFAULT CHARACTER SET utf8mb4';
+	}
+
+	// Core: escapes %, _ and \ for a LIKE pattern.
+	public function esc_like( $text ) {
+		return addcslashes( $text, '_%\\' );
 	}
 
 	public function prepare( $query, ...$args ) {
@@ -129,6 +207,18 @@ class DragonCronManager_Test_Json_Exit extends Exception {
 		parent::__construct( 'json exit' );
 		$this->success = $success;
 		$this->data    = $data;
+	}
+}
+
+/**
+ * Thrown by the wp_die() stand-in: core prints the message and ends the request.
+ */
+class DragonCronManager_Test_Die extends Exception {
+	public int $status;
+
+	public function __construct( string $message, int $status ) {
+		parent::__construct( $message );
+		$this->status = $status;
 	}
 }
 
@@ -173,9 +263,9 @@ function number_format_i18n( $number, $decimals = 0 ) {
 	return number_format( (float) $number, (int) $decimals );
 }
 
-function add_action( $hook, $callback, ...$args ) {
-	unset( $args );
-	$GLOBALS['dragoncronmanager_test_actions'][ $hook ][] = $callback;
+function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
+	$GLOBALS['dragoncronmanager_test_actions'][ $hook ][]     = $callback;
+	$GLOBALS['dragoncronmanager_test_action_meta'][ $hook ][] = array( $priority, (int) $accepted_args );
 	return true;
 }
 
@@ -184,25 +274,76 @@ function has_action( $hook, $callback = false ) {
 	return ! empty( $GLOBALS['dragoncronmanager_test_actions'][ $hook ] );
 }
 
-function do_action( ...$args ) {
-	unset( $args );
+/**
+ * Mirrors WP_Hook::do_action(): callbacks run in priority order (ties in the
+ * order added) and each gets the arguments exactly as stored. Nothing is
+ * re-indexed, so string keys reach call_user_func_array() as named arguments,
+ * as they do in core. A callback with zero accepted arguments gets none, and
+ * one that accepts fewer than were passed gets the leading slice.
+ *
+ * @param string $hook Hook name.
+ * @param array  $args Arguments.
+ */
+function dragoncronmanager_test_run_hook( $hook, array $args ): void {
+	$callbacks = $GLOBALS['dragoncronmanager_test_actions'][ $hook ] ?? array();
+	$meta      = $GLOBALS['dragoncronmanager_test_action_meta'][ $hook ] ?? array();
+	$order     = array_keys( $callbacks );
+	usort(
+		$order,
+		static function ( $a, $b ) use ( $meta ) {
+			return array( $meta[ $a ][0] ?? 10, $a ) <=> array( $meta[ $b ][0] ?? 10, $b );
+		}
+	);
+
+	$GLOBALS['dragoncronmanager_test_current_action'][] = $hook;
+	try {
+		$num_args = count( $args );
+		foreach ( $order as $index ) {
+			$callback = $callbacks[ $index ];
+			$accepted = $meta[ $index ][1] ?? 1;
+			if ( ! is_callable( $callback ) ) {
+				continue;
+			}
+			if ( 0 === $accepted ) {
+				call_user_func( $callback );
+			} elseif ( $accepted >= $num_args ) {
+				call_user_func_array( $callback, $args );
+			} else {
+				call_user_func_array( $callback, array_slice( $args, 0, $accepted ) );
+			}
+		}
+	} finally {
+		array_pop( $GLOBALS['dragoncronmanager_test_current_action'] );
+	}
+}
+
+// Core: with no arguments the callbacks receive one empty string.
+function do_action( $hook, ...$args ) {
+	if ( empty( $args ) ) {
+		$args[] = '';
+	}
+	dragoncronmanager_test_run_hook( $hook, $args );
 }
 
 function do_action_ref_array( $hook, $args ) {
 	$GLOBALS['dragoncronmanager_test_fired'][] = array( $hook, $args );
-	foreach ( $GLOBALS['dragoncronmanager_test_actions'][ $hook ] ?? array() as $callback ) {
-		if ( is_callable( $callback ) ) {
-			call_user_func_array( $callback, array_values( $args ) );
-		}
-	}
+	dragoncronmanager_test_run_hook( $hook, $args );
 }
 
+function current_action() {
+	$stack = $GLOBALS['dragoncronmanager_test_current_action'];
+	return $stack ? end( $stack ) : false;
+}
+
+// Core: its own schedules, with the ones plugins add through cron_schedules.
 function wp_get_schedules() {
-	return array(
+	$schedules = array(
 		'hourly'     => array( 'interval' => HOUR_IN_SECONDS, 'display' => 'Once Hourly' ),
 		'twicedaily' => array( 'interval' => 12 * HOUR_IN_SECONDS, 'display' => 'Twice Daily' ),
 		'daily'      => array( 'interval' => DAY_IN_SECONDS, 'display' => 'Once Daily' ),
 	);
+
+	return array_merge( apply_filters( 'cron_schedules', array() ), $schedules );
 }
 
 function _get_cron_array() {
@@ -340,6 +481,71 @@ function delete_option( $name ) {
 	return true;
 }
 
+function get_transient( $name ) {
+	return $GLOBALS['dragoncronmanager_test_transients'][ $name ] ?? false;
+}
+
+function set_transient( $name, $value, $expiration = 0 ) {
+	unset( $expiration );
+	$GLOBALS['dragoncronmanager_test_transients'][ $name ] = $value;
+	return true;
+}
+
+function delete_transient( $name ) {
+	if ( ! isset( $GLOBALS['dragoncronmanager_test_transients'][ $name ] ) ) {
+		return false;
+	}
+	unset( $GLOBALS['dragoncronmanager_test_transients'][ $name ] );
+	return true;
+}
+
+// Core: creates or alters the tables in the SQL. Here it records the SQL and,
+// unless the test says the database refuses, makes the table exist.
+function dbDelta( $queries = '', $execute = true ) {
+	unset( $execute );
+	$GLOBALS['dragoncronmanager_test_dbdelta'][] = $queries;
+	if ( $GLOBALS['dragoncronmanager_test_dbdelta_creates'] && preg_match( '/CREATE TABLE (\S+)/', (string) $queries, $m ) ) {
+		$GLOBALS['wpdb']->tables[] = $m[1];
+	}
+	return array();
+}
+
+function flush_rewrite_rules( $hard = true ) {
+	unset( $hard );
+}
+
+// Records the request and answers with the response the test set.
+function wp_remote_post( $url, $args = array() ) {
+	$GLOBALS['dragoncronmanager_test_http_requests'][] = array( $url, $args );
+	return $GLOBALS['dragoncronmanager_test_http_response'];
+}
+
+function wp_remote_retrieve_response_code( $response ) {
+	if ( is_wp_error( $response ) || ! isset( $response['response'] ) || ! is_array( $response['response'] ) ) {
+		return '';
+	}
+	return $response['response']['code'];
+}
+
+// Core: header names are matched case-insensitively.
+function wp_remote_retrieve_header( $response, $header ) {
+	if ( is_wp_error( $response ) || ! isset( $response['headers'] ) ) {
+		return '';
+	}
+	foreach ( (array) $response['headers'] as $name => $value ) {
+		if ( strtolower( (string) $name ) === strtolower( (string) $header ) ) {
+			return $value;
+		}
+	}
+	return '';
+}
+
+// Core: the date in the site timezone, in the given format.
+function wp_date( $format, $timestamp = null, $timezone = null ) {
+	$timestamp = null === $timestamp ? time() : (int) $timestamp;
+	return ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $timezone ?? wp_timezone() )->format( $format );
+}
+
 function human_time_diff( $from, $to = 0 ) {
 	$to = $to ? $to : time();
 	return abs( $to - $from ) . ' secs';
@@ -399,9 +605,39 @@ function get_gmt_from_date( $date_string, $format = 'Y-m-d H:i:s' ) {
 	return $datetime->setTimezone( new DateTimeZone( 'UTC' ) )->format( $format );
 }
 
-function check_ajax_referer( ...$args ) {
-	unset( $args );
-	return 1;
+// Core: 1 or 2 for a valid nonce, false otherwise.
+function wp_verify_nonce( $nonce, $action = -1 ) {
+	if ( ! is_string( $nonce ) || '' === $nonce ) {
+		return false;
+	}
+	$valid = $GLOBALS['dragoncronmanager_test_nonces'][ (string) $action ] ?? null;
+	return null !== $valid && hash_equals( $valid, $nonce ) ? 1 : false;
+}
+
+// Core: reads the nonce from $_REQUEST and, when it does not verify, ends an
+// AJAX request with wp_die( -1, 403 ).
+function check_ajax_referer( $action = -1, $query_arg = false, $stop = true ) {
+	$nonce = '';
+	if ( $query_arg && isset( $_REQUEST[ $query_arg ] ) ) {
+		$nonce = $_REQUEST[ $query_arg ];
+	} elseif ( isset( $_REQUEST['_ajax_nonce'] ) ) {
+		$nonce = $_REQUEST['_ajax_nonce'];
+	} elseif ( isset( $_REQUEST['_wpnonce'] ) ) {
+		$nonce = $_REQUEST['_wpnonce'];
+	}
+	$result = wp_verify_nonce( $nonce, $action );
+	if ( $stop && false === $result ) {
+		throw new DragonCronManager_Test_Die( '-1', 403 );
+	}
+	return $result;
+}
+
+function is_admin() {
+	return ! empty( $GLOBALS['dragoncronmanager_test_is_admin'] );
+}
+
+function wp_doing_ajax() {
+	return ! empty( $GLOBALS['dragoncronmanager_test_doing_ajax'] );
 }
 
 function current_user_can( $capability, ...$args ) {
@@ -448,11 +684,13 @@ function wp_doing_cron() {
 }
 
 
-function wp_send_json_success( $data = null ) {
+function wp_send_json_success( $data = null, $status_code = null, $flags = 0 ) {
+	unset( $status_code, $flags );
 	throw new DragonCronManager_Test_Json_Exit( true, $data );
 }
 
-function wp_send_json_error( $data = null ) {
+function wp_send_json_error( $data = null, $status_code = null, $flags = 0 ) {
+	unset( $status_code, $flags );
 	throw new DragonCronManager_Test_Json_Exit( false, $data );
 }
 
@@ -464,6 +702,10 @@ function sanitize_text_field( $str ) {
 	 * are REMOVED entirely. That last rule surprises people and matters for a
 	 * fleet that handles URLs, so a stub that only folds whitespace hides it.
 	 */
+	if ( is_object( $str ) || is_array( $str ) ) {
+		return '';
+	}
+
 	$filtered = (string) $str;
 
 	if ( '' !== $filtered && 1 !== preg_match( '//u', $filtered ) ) {
@@ -491,8 +733,31 @@ function sanitize_text_field( $str ) {
 	return $filtered;
 }
 
+// Core: applies the callback to every non-array, non-object leaf, keeping keys.
+function map_deep( $value, $callback ) {
+	if ( is_array( $value ) ) {
+		foreach ( $value as $index => $item ) {
+			$value[ $index ] = map_deep( $item, $callback );
+		}
+	} elseif ( is_object( $value ) ) {
+		foreach ( get_object_vars( $value ) as $property_name => $property_value ) {
+			$value->$property_name = map_deep( $property_value, $callback );
+		}
+	} else {
+		$value = call_user_func( $callback, $value );
+	}
+
+	return $value;
+}
+
+// Core: stripslashes_deep(), which strips strings at any depth and keeps other scalars.
 function wp_unslash( $value ) {
-	return is_string( $value ) ? stripslashes( $value ) : $value;
+	return map_deep(
+		$value,
+		static function ( $leaf ) {
+			return is_string( $leaf ) ? stripslashes( $leaf ) : $leaf;
+		}
+	);
 }
 
 function absint( $maybeint ) {

@@ -152,7 +152,7 @@ class Cron {
 		// would fire any hook that merely has a listener, letting an admin (on
 		// multisite, a site admin) invoke network-level or other-plugin callbacks
 		// with crafted arguments. Look the event up the way WordPress keys its
-		// cron array — md5( serialize( $args ) ) — which also makes the argument
+		// cron array, md5( serialize( $args ) ), which also makes the argument
 		// match robust to the JSON round-trip the UI performs.
 		$crons           = _get_cron_array();
 		$event_key       = md5( serialize( $args ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches WordPress's own cron-array event keying.
@@ -670,6 +670,15 @@ class Cron {
 		$schedule   = $event_data['schedule'] ?? false;
 		$interval   = $event_data['interval'] ?? 0;
 
+		// Core books events with an array of arguments; anything else was
+		// written into the cron array directly and cannot be restored safely.
+		if ( ! is_array( $args ) ) {
+			return array(
+				'success' => false,
+				'message' => __( 'This event\'s arguments are not an array, so it cannot be moved to the trash. It was left scheduled.', 'dragon-cron-manager' ),
+			);
+		}
+
 		// Store in trash
 		$trashed  = get_option( self::TRASH_OPTION, array() );
 		$trash_id = uniqid( 'trash_', true );
@@ -679,6 +688,7 @@ class Cron {
 			'args'       => $args,
 			'schedule'   => $schedule,
 			'interval'   => $interval,
+			'timestamp'  => $timestamp,
 			'trashed_at' => time(),
 			'expires_at' => time() + ( self::TRASH_RETENTION_DAYS * DAY_IN_SECONDS ),
 		);
@@ -810,6 +820,13 @@ class Cron {
 		$args     = $event['args'] ?? array();
 		$schedule = $event['schedule'] ?? false;
 
+		if ( ! is_array( $args ) ) {
+			return array(
+				'success' => false,
+				'message' => __( 'This trashed event\'s arguments are not an array, so it cannot be restored. Permanently delete the trash entry instead.', 'dragon-cron-manager' ),
+			);
+		}
+
 		$recurring = $schedule && ! empty( $event['interval'] );
 
 		/*
@@ -831,13 +848,12 @@ class Cron {
 			);
 		}
 
-		// Re-schedule the event
+		$next = self::restore_time( $event, time() );
+
 		if ( $recurring ) {
-			// Recurring event - schedule from now
-			$result = wp_schedule_event( time(), $schedule, $hook, $args );
+			$result = wp_schedule_event( $next, $schedule, $hook, $args );
 		} else {
-			// Single event - schedule 1 minute from now
-			$result = wp_schedule_single_event( time() + 60, $hook, $args );
+			$result = wp_schedule_single_event( $next, $hook, $args );
 		}
 
 		if ( false === $result ) {
@@ -865,11 +881,53 @@ class Cron {
 
 		/* translators: %s: cron hook name */
 		$restored_message = __( 'Cron event "%s" restored successfully.', 'dragon-cron-manager' );
+		/* translators: %s: date and time of the next run */
+		$next_run_message = __( 'Its next run is %s.', 'dragon-cron-manager' );
 
 		return array(
 			'success' => true,
-			'message' => sprintf( $restored_message, $hook ),
+			'message' => sprintf( $restored_message, $hook ) . ' ' . sprintf( $next_run_message, wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $next ) ),
 		);
+	}
+
+	/**
+	 * When a restored event should next run.
+	 *
+	 * A one-off goes back to its own time if that is still ahead, otherwise it
+	 * runs a minute from now. A recurring event that was already overdue when
+	 * it was trashed also runs a minute from now, so its pending run is not
+	 * skipped; otherwise it keeps its original phase: the first slot after now
+	 * on the grid of its stored time and interval. Trash entries written before
+	 * the time was stored run a minute from now (one-off) or now (recurring).
+	 *
+	 * @param array $event Trash entry.
+	 * @param int   $now   Current Unix time.
+	 * @return int Unix timestamp.
+	 */
+	public static function restore_time( array $event, int $now ): int {
+		$stored    = isset( $event['timestamp'] ) ? (int) $event['timestamp'] : 0;
+		$interval  = isset( $event['interval'] ) ? (int) $event['interval'] : 0;
+		$recurring = ! empty( $event['schedule'] ) && $interval > 0;
+
+		if ( ! $recurring ) {
+			return $stored > $now ? $stored : $now + 60;
+		}
+
+		if ( $stored <= 0 ) {
+			return $now;
+		}
+
+		if ( $stored > $now ) {
+			return $stored;
+		}
+
+		if ( isset( $event['trashed_at'] ) && $stored <= (int) $event['trashed_at'] ) {
+			return $now + 60;
+		}
+
+		$next = $stored + (int) ceil( ( $now - $stored ) / $interval ) * $interval;
+
+		return $next > $now ? $next : $next + $interval;
 	}
 
 	/**

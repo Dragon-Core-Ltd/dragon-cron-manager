@@ -24,7 +24,7 @@ final class CronTest extends TestCase {
 		wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'dragoncronmanager_cleanup_logs' );
 		update_option( 'dragoncronmanager_log_enabled', false );
 
-		add_action( self::HOOK, static function () {} );
+		add_action( self::HOOK, static function ( $a ) {} );
 		$this->original_timestamp = time() + 600;
 		wp_schedule_event( $this->original_timestamp, 'hourly', self::HOOK, array( 'a' => 1 ) );
 

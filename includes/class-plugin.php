@@ -53,9 +53,15 @@ class Plugin {
 	 * compared on every load - a cheap autoloaded-option read - and dbDelta is
 	 * re-run (it is idempotent) only when it differs, so the ALTER runs once per
 	 * update and is in place before any admin page or cron tick writes a log row.
+	 * After a failed create the next try waits an hour, so a database that
+	 * refuses the table is not asked again on every request.
 	 */
 	private static function maybe_upgrade(): void {
 		if ( get_option( 'dragoncronmanager_db_version' ) === DRAGONCRONMANAGER_VERSION ) {
+			return;
+		}
+
+		if ( get_transient( 'dragoncronmanager_db_retry' ) ) {
 			return;
 		}
 
@@ -175,8 +181,10 @@ class Plugin {
 
 	/**
 	 * Create database tables
+	 *
+	 * @return bool Whether the log table exists afterwards.
 	 */
-	private static function create_tables(): void {
+	private static function create_tables(): bool {
 		global $wpdb;
 
 		$charset_collate = $wpdb->get_charset_collate();
@@ -199,10 +207,27 @@ class Plugin {
             KEY idx_status (status)
         ) $charset_collate;";
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 		dbDelta( $sql_log );
 
+		// dbDelta() reports nothing useful on failure, so the table is looked
+		// up. Without it the version stays unstamped and maybe_upgrade() tries
+		// again an hour later. MySQL with lower_case_table_names=1 lists the
+		// name folded to lower case, so the names compare case-insensitively;
+		// a case-sensitive server only matches the exact case anyway.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check right after dbDelta().
+		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_log ) ) );
+		if ( ! is_string( $found ) || 0 !== strcasecmp( $found, $table_log ) ) {
+			set_transient( 'dragoncronmanager_db_retry', 1, HOUR_IN_SECONDS );
+			return false;
+		}
+
+		delete_transient( 'dragoncronmanager_db_retry' );
 		update_option( 'dragoncronmanager_db_version', DRAGONCRONMANAGER_VERSION );
+
+		return true;
 	}
 
 	/**

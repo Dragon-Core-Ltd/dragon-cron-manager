@@ -49,7 +49,7 @@ class Ajax {
 	}
 
 	/**
-	 * Run the cron doctor (on demand — the loopback test is a live HTTP call).
+	 * Run the cron doctor (on demand: the loopback test is a live HTTP call).
 	 */
 	public function handle_diagnose(): void {
 		check_ajax_referer( 'dragoncronmanager_admin_nonce', 'nonce' );
@@ -86,25 +86,25 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$hook = isset( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
-		// Decode the raw JSON without sanitize_text_field: it would corrupt
-		// tag-like or whitespace arguments so the event no longer matches its
-		// scheduled entry. run_event() only runs args that match a real scheduled
-		// event, so the decoded value is validated against the trusted cron array.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above; JSON decoded and matched against the trusted cron array in run_event().
-		$args_json = isset( $_POST['args'] ) ? wp_unslash( $_POST['args'] ) : '[]';
+		// The hook and the JSON arguments are read byte for byte: other plugins
+		// choose them, and a text sanitizer would change tag-like, percent-encoded
+		// or whitespace values so the event no longer matches its scheduled
+		// entry. run_event() only runs a hook and arguments that match a real
+		// scheduled event, so both are validated against the trusted cron array.
+		$hook      = isset( $_POST['hook'] ) ? filter_var( wp_unslash( $_POST['hook'] ), FILTER_UNSAFE_RAW ) : '';
+		$hook      = is_string( $hook ) ? $hook : '';
+		$args_json = isset( $_POST['args'] ) ? filter_var( wp_unslash( $_POST['args'] ), FILTER_UNSAFE_RAW ) : '[]';
 		$args      = json_decode( is_string( $args_json ) ? $args_json : '[]', true );
 		$args      = is_array( $args ) ? $args : array();
-		$args      = $this->scheduled_args( $hook, $args );
+		$key       = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+		$args      = $this->scheduled_args( $hook, $args, $key );
 
-		if ( empty( $hook ) ) {
+		if ( '' === $hook ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid hook.', 'dragon-cron-manager' ) ) );
 		}
 
 		// Slot of the row that was clicked, so a one-off booked twice runs the
 		// booking the admin chose rather than the earliest.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$timestamp = isset( $_POST['timestamp'] ) ? absint( wp_unslash( $_POST['timestamp'] ) ) : 0;
 
 		$result = $this->cron->run_event( $hook, $args, true, $timestamp );
@@ -126,11 +126,10 @@ class Ajax {
 	 *
 	 * @param string $hook Event hook.
 	 * @param array  $args Arguments decoded from the request.
+	 * @param string $key  Event key the row sent.
 	 * @return array
 	 */
-	private function scheduled_args( string $hook, array $args ): array {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified by the calling handler.
-		$key = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+	private function scheduled_args( string $hook, array $args, string $key ): array {
 		if ( 1 !== preg_match( '/^[a-f0-9]{32}$/', $key ) ) {
 			return $args;
 		}
@@ -152,21 +151,21 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$hook = isset( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
 		if ( '' === $hook || ! preg_match( '/^[A-Za-z0-9_\-]+$/', $hook ) ) {
 			wp_send_json_error( array( 'message' => __( 'Enter a valid hook name (letters, numbers, dashes and underscores only).', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$schedule = isset( $_POST['schedule'] ) ? sanitize_text_field( wp_unslash( $_POST['schedule'] ) ) : '';
+		// Schedule names are other plugins' strings; the value is read as sent
+		// and must be one of the registered names.
+		$schedule = isset( $_POST['schedule'] ) ? filter_var( wp_unslash( $_POST['schedule'] ), FILTER_UNSAFE_RAW ) : '';
+		$schedule = is_string( $schedule ) ? $schedule : '';
 		if ( '' !== $schedule && ! array_key_exists( $schedule, wp_get_schedules() ) ) {
 			wp_send_json_error( array( 'message' => __( 'Unknown schedule.', 'dragon-cron-manager' ) ) );
 		}
 
 		// The form sends the first run as the site-local date and time it shows
 		// (local_time); a Unix timestamp is still accepted for older callers.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$local_time = isset( $_POST['local_time'] ) ? sanitize_text_field( wp_unslash( $_POST['local_time'] ) ) : '';
 		if ( '' !== $local_time ) {
 			$timestamp = Cron::site_time_to_timestamp( $local_time, wp_timezone() );
@@ -174,7 +173,6 @@ class Ajax {
 				wp_send_json_error( array( 'message' => __( 'Enter the first run as a date and time, or leave it blank to run as soon as possible.', 'dragon-cron-manager' ) ) );
 			}
 		} else {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 			$when      = isset( $_POST['timestamp'] ) ? sanitize_text_field( wp_unslash( $_POST['timestamp'] ) ) : '';
 			$timestamp = ctype_digit( $when ) ? (int) $when : (int) strtotime( $when );
 		}
@@ -184,12 +182,12 @@ class Ajax {
 		// Never schedule in the past; clamp to now so the event is due immediately.
 		$timestamp = max( $timestamp, time() );
 
-		// Decode args as raw JSON (no sanitize_text_field — it would corrupt the
-		// values); the result must be a plain array.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above; JSON decoded and validated to an array below.
-		$args_json = isset( $_POST['args'] ) ? wp_unslash( $_POST['args'] ) : '[]';
+		// The JSON is read byte for byte (a text sanitizer would change the
+		// values); the decoded result must be a list. Core passes string keys
+		// to the callbacks as named arguments, which fails on every run.
+		$args_json = isset( $_POST['args'] ) ? filter_var( wp_unslash( $_POST['args'] ), FILTER_UNSAFE_RAW ) : '[]';
 		$args      = json_decode( is_string( $args_json ) && '' !== $args_json ? $args_json : '[]', true );
-		if ( ! is_array( $args ) ) {
+		if ( ! is_array( $args ) || array_values( $args ) !== $args ) {
 			wp_send_json_error( array( 'message' => __( 'Arguments must be valid JSON (an array).', 'dragon-cron-manager' ) ) );
 		}
 
@@ -235,19 +233,20 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$hook = isset( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
-		// Decode the raw JSON without sanitize_text_field: it would corrupt
-		// tag-like or whitespace arguments so the event no longer matches its
-		// scheduled entry. run_event() only runs args that match a real scheduled
-		// event, so the decoded value is validated against the trusted cron array.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above; JSON decoded and matched against the trusted cron array in run_event().
-		$args_json = isset( $_POST['args'] ) ? wp_unslash( $_POST['args'] ) : '[]';
+		// The hook and the JSON arguments are read byte for byte: other plugins
+		// choose them, and a text sanitizer would change tag-like, percent-encoded
+		// or whitespace values so the event no longer matches its scheduled
+		// entry. run_event() only runs a hook and arguments that match a real
+		// scheduled event, so both are validated against the trusted cron array.
+		$hook      = isset( $_POST['hook'] ) ? filter_var( wp_unslash( $_POST['hook'] ), FILTER_UNSAFE_RAW ) : '';
+		$hook      = is_string( $hook ) ? $hook : '';
+		$args_json = isset( $_POST['args'] ) ? filter_var( wp_unslash( $_POST['args'] ), FILTER_UNSAFE_RAW ) : '[]';
 		$args      = json_decode( is_string( $args_json ) ? $args_json : '[]', true );
 		$args      = is_array( $args ) ? $args : array();
-		$args      = $this->scheduled_args( $hook, $args );
+		$key       = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+		$args      = $this->scheduled_args( $hook, $args, $key );
 
-		if ( empty( $hook ) ) {
+		if ( '' === $hook ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid hook.', 'dragon-cron-manager' ) ) );
 		}
 
@@ -271,14 +270,14 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$hook = isset( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$key = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$timestamp = isset( $_POST['timestamp'] ) ? absint( $_POST['timestamp'] ) : 0;
+		// The hook is read byte for byte and only ever matched against the cron
+		// array: other plugins choose it, and a text sanitizer would change it.
+		$hook      = isset( $_POST['hook'] ) ? filter_var( wp_unslash( $_POST['hook'] ), FILTER_UNSAFE_RAW ) : '';
+		$hook      = is_string( $hook ) ? $hook : '';
+		$key       = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+		$timestamp = isset( $_POST['timestamp'] ) ? absint( wp_unslash( $_POST['timestamp'] ) ) : 0;
 
-		if ( empty( $hook ) || empty( $key ) || ! $timestamp ) {
+		if ( '' === $hook || empty( $key ) || ! $timestamp ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid parameters.', 'dragon-cron-manager' ) ) );
 		}
 
@@ -310,7 +309,6 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$trash_id = isset( $_POST['trash_id'] ) ? sanitize_text_field( wp_unslash( $_POST['trash_id'] ) ) : '';
 
 		if ( empty( $trash_id ) ) {
@@ -336,7 +334,6 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-cron-manager' ) ) );
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
 		$trash_id = isset( $_POST['trash_id'] ) ? sanitize_text_field( wp_unslash( $_POST['trash_id'] ) ) : '';
 
 		if ( empty( $trash_id ) ) {

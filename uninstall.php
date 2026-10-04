@@ -32,9 +32,14 @@ $dragoncronmanager_table_name = $wpdb->prefix . 'dcm_log';
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Safe table name from $wpdb->prefix.
 $wpdb->query( "DROP TABLE IF EXISTS {$dragoncronmanager_table_name}" );
 
-// Delete all plugin options (current namespace-derived prefix and the pre-1.0.1
-// dcm_ prefix, in case an install never ran the migration).
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'dragoncronmanager\_%' OR option_name LIKE 'dcm\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+// Delete all plugin options under the current prefix, and the four options the
+// pre-1.0.1 releases wrote, by name (an install may never have run the
+// migration). Other plugins can use a dcm_ prefix too, so there is no wildcard.
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'dragoncronmanager\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+delete_option( 'dcm_db_version' );
+delete_option( 'dcm_log_enabled' );
+delete_option( 'dcm_log_retention_days' );
+delete_option( 'dcm_trashed_crons' );
 
 // Clear scheduled cron events (current and pre-1.0.1 hook names).
 wp_clear_scheduled_hook( 'dragoncronmanager_cleanup_logs' );
@@ -42,6 +47,6 @@ wp_clear_scheduled_hook( 'dragoncronmanager_cleanup_trash' );
 wp_clear_scheduled_hook( 'dcm_cleanup_logs' );
 wp_clear_scheduled_hook( 'dcm_cleanup_trash' );
 
-// Delete any transients (both prefixes).
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%\_transient\_dragoncronmanager\_%' OR option_name LIKE '%\_transient\_dcm\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%\_transient\_timeout\_dragoncronmanager\_%' OR option_name LIKE '%\_transient\_timeout\_dcm\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+// Delete any transients under the current prefix (no release set a dcm_ one).
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%\_transient\_dragoncronmanager\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%\_transient\_timeout\_dragoncronmanager\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

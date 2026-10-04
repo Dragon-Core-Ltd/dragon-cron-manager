@@ -199,7 +199,7 @@ $dragoncronmanager_status_labels   = array(
 									<?php if ( ! empty( $dragoncronmanager_event['args'] ) ) : ?>
 										<code class="dcm-args"><?php echo esc_html( wp_json_encode( $dragoncronmanager_event['args'] ) ); ?></code>
 									<?php else : ?>
-										<span class="dcm-no-args">—</span>
+										<span class="dcm-no-args">-</span>
 									<?php endif; ?>
 								</td>
 								<td class="dcm-col-actions">
@@ -360,7 +360,7 @@ $dragoncronmanager_status_labels   = array(
 										);
 										?>
 									<?php else : ?>
-										—
+										-
 									<?php endif; ?>
 								</td>
 								<td>

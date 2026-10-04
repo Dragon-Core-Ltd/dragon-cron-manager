@@ -58,8 +58,8 @@ class Tick_Logger {
 	 * Registration is deferred to wp_loaded priority 0 (before core's alternate
 	 * cron runner at priority 20) and only ever attaches on requests that can
 	 * execute cron (including WP-CLI, which runs events with `wp cron event run`)
-	 * — never on admin or AJAX requests, so has_action() stays clean
-	 * for the "is this event actually scheduled?" guard in Cron::run_event().
+	 * and never on AJAX requests, where Run and Test call Cron::run_event(), so
+	 * has_action() stays clean for its "is this event actually scheduled?" guard.
 	 */
 	public function init(): void {
 		if ( ! get_option( 'dragoncronmanager_log_enabled', true ) ) {
@@ -74,9 +74,10 @@ class Tick_Logger {
 	 * actually run cron.
 	 *
 	 * Normal WP-Cron requests (wp-cron.php) already have DOING_CRON defined here.
-	 * Under ALTERNATE_WP_CRON the callbacks run later in this same front-end
-	 * request (core requires wp-cron.php during wp_loaded priority 20), so we also
-	 * register on a front-end GET when a job is due; the listeners self-gate on
+	 * Under ALTERNATE_WP_CRON the callbacks run later in this same request (core
+	 * requires wp-cron.php during wp_loaded priority 20), so we also register on
+	 * any non-AJAX GET when a job is due, front end or wp-admin, as core runs
+	 * alternate cron on both; the listeners self-gate on
 	 * wp_doing_cron() so they only log once the cron loop is actually running.
 	 */
 	public function maybe_register(): void {
@@ -84,10 +85,9 @@ class Tick_Logger {
 
 		$alternate = ! $doing_cron
 			&& defined( 'ALTERNATE_WP_CRON' ) && ALTERNATE_WP_CRON
-			&& ! is_admin()
 			&& ! wp_doing_ajax()
 			&& isset( $_SERVER['REQUEST_METHOD'] )
-			&& 'GET' === $_SERVER['REQUEST_METHOD'];
+			&& 'GET' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) );
 
 		// `wp cron event run` defines DOING_CRON only as it runs each event,
 		// after wp_loaded; the listeners self-gate on wp_doing_cron().
@@ -103,7 +103,7 @@ class Tick_Logger {
 		}
 
 		// Under alternate cron only pay the registration cost when a job is
-		// actually due — the same condition core uses before spawning cron.
+		// actually due, the same condition core uses before spawning cron.
 		if ( $alternate && ! $this->has_due_event( $crons ) ) {
 			return;
 		}
@@ -134,14 +134,18 @@ class Tick_Logger {
 	 *
 	 * Self-gates on wp_doing_cron() so it records only real cron executions, not
 	 * an incidental front-end firing of the same hook name.
+	 *
+	 * Variadic, because core passes the event's stored arguments as they are:
+	 * string keys arrive as named arguments, which a variadic collects.
+	 *
+	 * @param mixed ...$args The event's arguments.
 	 */
-	public function on_start(): void {
+	public function on_start( ...$args ): void {
 		if ( ! wp_doing_cron() ) {
 			return;
 		}
 
 		$hook = (string) current_action();
-		$args = func_get_args();
 
 		$this->stack[] = array(
 			'id'    => $this->logger->log_start( $hook, $args, 'auto' ),
@@ -151,8 +155,12 @@ class Tick_Logger {
 
 	/**
 	 * Close the most recent open log row when the hook finishes (PHP_INT_MAX).
+	 *
+	 * @param mixed ...$args The event's arguments, accepted for the same reason
+	 *                       as on_start() and not used.
 	 */
-	public function on_complete(): void {
+	public function on_complete( ...$args ): void {
+		unset( $args );
 		$entry = array_pop( $this->stack );
 		if ( null === $entry ) {
 			return;

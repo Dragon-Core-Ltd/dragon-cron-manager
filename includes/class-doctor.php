@@ -1,6 +1,6 @@
 <?php
 /**
- * Cron doctor: answers "my cron isn't firing — why?" with a root-cause
+ * Cron doctor: answers "my cron isn't firing, why?" with a root-cause
  * diagnosis instead of a list of symptoms.
  *
  * @package DragonCronManager
@@ -99,7 +99,7 @@ class Doctor {
 	}
 
 	/**
-	 * Turn signals into ordered findings. Pure — no WordPress calls.
+	 * Turn signals into ordered findings. Pure: no WordPress calls.
 	 *
 	 * @param array $s Signals from gather_signals() (or a test fixture).
 	 * @return array<int, array{severity:string, title:string, detail:string, fix:string}>
@@ -122,11 +122,15 @@ class Doctor {
 			);
 		}
 
-		// Root cause 2: WordPress cannot reach its own wp-cron.php.
-		$loopback = (array) ( $s['loopback'] ?? array() );
-		if ( $stalled && empty( $s['disable_wp_cron'] ) && empty( $loopback['ok'] ) ) {
+		// Root cause 2: WordPress cannot reach its own wp-cron.php. Only the
+		// default spawn uses that request: a system cron and ALTERNATE_WP_CRON
+		// (which runs cron inside the visitor's own request) do not. A failed
+		// test is reported even before anything is late, as a warning.
+		$alternate = ! empty( $s['alternate_wp_cron'] );
+		$loopback  = (array) ( $s['loopback'] ?? array() );
+		if ( empty( $s['disable_wp_cron'] ) && ! $alternate && empty( $loopback['ok'] ) ) {
 			$findings[] = array(
-				'severity' => 'critical',
+				'severity' => $stalled ? 'critical' : 'warning',
 				'title'    => __( 'Your site cannot reach its own cron endpoint', 'dragon-cron-manager' ),
 				'detail'   => sprintf(
 					/* translators: %s: the loopback error */
@@ -152,7 +156,9 @@ class Doctor {
 			$findings[] = array(
 				'severity' => 'warning',
 				'title'    => __( 'Cron can run, but the queue is behind', 'dragon-cron-manager' ),
-				'detail'   => __( 'The site can reach its own wp-cron.php, yet tasks are overdue. On low-traffic sites WP-Cron only fires when someone visits; a long-running task can also starve everything scheduled after it.', 'dragon-cron-manager' ),
+				'detail'   => $alternate
+					? __( 'ALTERNATE_WP_CRON is set, so WP-Cron runs only when someone loads a page, and tasks are overdue. On low-traffic sites that can be hours apart; a long-running task can also starve everything scheduled after it.', 'dragon-cron-manager' )
+					: __( 'The site can reach its own wp-cron.php, yet tasks are overdue. On low-traffic sites WP-Cron only fires when someone visits; a long-running task can also starve everything scheduled after it.', 'dragon-cron-manager' ),
 				'fix'      => __( 'Overdue tasks run on the next visit to the site, or run one now with its Run button. For a permanent fix on a quiet site, set DISABLE_WP_CRON and add a server cron every 5 minutes; use the Logs tab to spot slow tasks.', 'dragon-cron-manager' ),
 			);
 		}
@@ -161,14 +167,32 @@ class Doctor {
 			$findings[] = array(
 				'severity' => 'ok',
 				'title'    => __( 'Cron is healthy', 'dragon-cron-manager' ),
-				'detail'   => ( ! empty( $s['disable_wp_cron'] ) )
-					? __( 'A system cron is in charge (DISABLE_WP_CRON is set) and nothing is meaningfully overdue.', 'dragon-cron-manager' )
-					: __( 'The loopback test passed and nothing is meaningfully overdue.', 'dragon-cron-manager' ),
+				'detail'   => self::healthy_detail( ! empty( $s['disable_wp_cron'] ), $alternate ),
 				'fix'      => '',
 			);
 		}
 
 		return $findings;
+	}
+
+	/**
+	 * Why cron counts as healthy, for the way this site runs it. Reached only
+	 * when no loopback finding was made, so on a default site the test passed.
+	 *
+	 * @param bool $system_cron DISABLE_WP_CRON is set.
+	 * @param bool $alternate   ALTERNATE_WP_CRON is set.
+	 * @return string
+	 */
+	private static function healthy_detail( bool $system_cron, bool $alternate ): string {
+		if ( $system_cron ) {
+			return __( 'A system cron is in charge (DISABLE_WP_CRON is set) and nothing is meaningfully overdue.', 'dragon-cron-manager' );
+		}
+
+		if ( $alternate ) {
+			return __( 'ALTERNATE_WP_CRON is set, so WP-Cron runs when pages load, and nothing is meaningfully overdue.', 'dragon-cron-manager' );
+		}
+
+		return __( 'The loopback test passed and nothing is meaningfully overdue.', 'dragon-cron-manager' );
 	}
 
 	/**
@@ -182,14 +206,15 @@ class Doctor {
 	 * @return array{url: string, args: array}
 	 */
 	public static function loopback_request( string $key ): array {
+		$url     = site_url( 'wp-cron.php?doing_wp_cron=' . rawurlencode( $key ) );
 		$request = array(
-			'url'  => site_url( 'wp-cron.php?doing_wp_cron=' . rawurlencode( $key ) ),
+			'url'  => $url,
 			'key'  => $key,
 			'args' => array(
 				'timeout'   => 0.01,
 				'blocking'  => false,
 				/** This filter is documented in wp-includes/class-wp-http-streams.php */
-				'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+				'sslverify' => apply_filters( 'https_local_ssl_verify', false, $url ),
 			),
 		);
 
@@ -202,6 +227,8 @@ class Doctor {
 		$args             = is_array( $request['args'] ?? null ) ? $request['args'] : array();
 		$args['timeout']  = 10;
 		$args['blocking'] = true;
+		// Core's spawn is non-blocking, so it never follows a redirect.
+		$args['redirection'] = 0;
 
 		return array(
 			'url'  => (string) $request['url'],
@@ -227,6 +254,19 @@ class Doctor {
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
+		if ( $status >= 300 && $status < 400 ) {
+			return array(
+				'ok'     => false,
+				'status' => $status,
+				'error'  => sprintf(
+					/* translators: 1: HTTP status code, 2: redirect target */
+					__( 'wp-cron.php answered HTTP %1$d with a redirect to %2$s. WP-Cron does not follow redirects, so cron never runs; make the WordPress Address and Site Address in Settings > General match the address the site really answers on.', 'dragon-cron-manager' ),
+					$status,
+					(string) wp_remote_retrieve_header( $response, 'location' )
+				),
+			);
+		}
+
 		if ( $status >= 400 ) {
 			return array(
 				'ok'     => false,
@@ -247,7 +287,9 @@ class Doctor {
 	}
 
 	/**
-	 * Timestamp of the most recent logged cron execution, or 0.
+	 * Timestamp of the most recent automatic cron execution in the log, or 0.
+	 * Runs started with Run or Test are left out: they say nothing about
+	 * whether WP-Cron itself fires.
 	 *
 	 * @return int Unix timestamp, 0 when unknown.
 	 */
@@ -260,7 +302,7 @@ class Doctor {
 
 		$table = $wpdb->prefix . 'dcm_log';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Single MAX() over the custom log table on demand; table name is plugin-built, matching Logger's queries (plugin supports WP 6.0, predating %i).
-		$latest = $wpdb->get_var( "SELECT MAX(start_time) FROM {$table}" );
+		$latest = $wpdb->get_var( "SELECT MAX(start_time) FROM {$table} WHERE source = 'auto'" );
 
 		return $latest ? self::log_timestamp( (string) $latest ) : 0;
 	}

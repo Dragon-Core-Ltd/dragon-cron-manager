@@ -4,7 +4,7 @@ Tags: cron, scheduled tasks, wp-cron, debug, developer
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.15
+Stable tag: 1.0.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,18 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 
 == Changelog ==
 
+= 1.0.16 =
+* Fixed: with run logging on, an event whose arguments use named keys (for example user_id => 7) failed on every automatic run before its own callback ran, and a one-time event was lost. Such events run and are logged again.
+* Fixed: Restore puts an event back at its own time: a one-time event at its scheduled time if that is still ahead, a recurring event on its original schedule. An event that was already overdue when trashed runs a minute after Restore. The message says when it runs next.
+* Fixed: Run, Test and Trash work for events whose hook name contains repeated or edge spaces, percent sequences such as %41, or angle brackets.
+* Cron doctor: a failing loopback test is always reported and never called a pass, a redirected wp-cron.php is reported with its target, sites using ALTERNATE_WP_CRON are no longer told to fix the loopback, and "last logged cron activity" counts automatic runs only.
+* With ALTERNATE_WP_CRON, cron runs started by a wp-admin page load are logged.
+* Add Event takes arguments as a JSON list and refuses a JSON object, and accepts any registered schedule.
+* Trash refuses an event whose stored arguments are not an array instead of failing halfway.
+* Uninstall (when opted in) deletes only this plugin's own old dcm_ options, not other plugins' options that share the prefix.
+* The log table version is recorded only once the table exists, so a failed create is retried (at most once an hour).
+* Every request field is read inside the handler that verified the request. Hook names, arguments and schedule names are read exactly as sent and then checked against the scheduled events or the registered schedules; every other field goes through a WordPress sanitizer.
+
 = 1.0.15 =
 * Fixed: uninstall deletes data only when the opt-in is clearly on (1, true, yes or on), not for a value set to "false" or "no".
 
@@ -106,7 +118,7 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 
 = 1.0.9 =
 * New: automatic WP-Cron runs are now logged as they happen, with duration and success/failure, so the Run Log and the Cron Doctor reflect what really runs on schedule instead of only manual "Run Now" tests. A new Source column marks each entry as Automatic or Manual.
-* New: "Add Event" — schedule a new single or recurring cron event, with arguments, right from the dashboard.
+* New: "Add Event" - schedule a new single or recurring cron event, with arguments, right from the dashboard.
 
 = 1.0.7 =
 * Compatibility: tested up to WordPress 7.1.
@@ -117,13 +129,13 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 * Clarity: the log tab is now "Run Log" and explains it records manual runs.
 
 = 1.0.5 =
-* Data safety: uninstalling the plugin no longer deletes its data unless you explicitly opt in first — a reinstall now picks up exactly where you left off.
+* Data safety: uninstalling the plugin no longer deletes its data unless you explicitly opt in first - a reinstall now picks up exactly where you left off.
 
 = 1.0.4 =
-* New look: the Dragon design system arrives — a consistent Dragon Core header, cleaner tables, and unified status colours. Purely visual; no behaviour changes.
+* New look: the Dragon design system arrives - a consistent Dragon Core header, cleaner tables, and unified status colours. Purely visual; no behaviour changes.
 
 = 1.0.3 =
-* New: a Diagnose button in the health bar. When your cron is stuck it tells you WHY — a missing system cron (with the crontab line to add), a failing loopback request (with the exact error), a crashed run holding the lock, or a starved queue — instead of just listing overdue tasks.
+* New: a Diagnose button in the health bar. When your cron is stuck it tells you WHY - a missing system cron (with the crontab line to add), a failing loopback request (with the exact error), a crashed run holding the lock, or a starved queue - instead of just listing overdue tasks.
 
 = 1.0.2 =
 * Fix: settings and trashed-cron recovery data are now carried safely on a deactivate then reactivate update.
@@ -148,6 +160,9 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 * Tooltips explaining each action
 
 == Upgrade Notice ==
+
+= 1.0.16 =
+Events with named-key arguments run again while logging is on, and Restore keeps an event's time.
 
 = 1.0.15 =
 Uninstall deletes data only when the opt-in is clearly on.

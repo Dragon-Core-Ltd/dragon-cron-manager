@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Cron Manager 1.0.15\n"
+"Project-Id-Version: Dragon Cron Manager 1.0.16\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-cron-manager\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-02T16:06:18+00:00\n"
+"POT-Creation-Date: 2026-10-04T13:47:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-cron-manager\n"
@@ -386,13 +386,13 @@ msgstr ""
 #: includes/class-admin.php:117
 #: includes/class-ajax.php:58
 #: includes/class-ajax.php:86
-#: includes/class-ajax.php:152
-#: includes/class-ajax.php:235
-#: includes/class-ajax.php:271
-#: includes/class-ajax.php:310
-#: includes/class-ajax.php:336
-#: includes/class-ajax.php:370
-#: includes/class-ajax.php:402
+#: includes/class-ajax.php:151
+#: includes/class-ajax.php:233
+#: includes/class-ajax.php:270
+#: includes/class-ajax.php:309
+#: includes/class-ajax.php:334
+#: includes/class-ajax.php:367
+#: includes/class-ajax.php:399
 msgid "Permission denied."
 msgstr ""
 
@@ -405,12 +405,12 @@ msgstr ""
 msgid "No logged cron activity yet."
 msgstr ""
 
-#: includes/class-ajax.php:102
-#: includes/class-ajax.php:251
+#: includes/class-ajax.php:103
+#: includes/class-ajax.php:250
 msgid "Invalid hook."
 msgstr ""
 
-#: includes/class-ajax.php:158
+#: includes/class-ajax.php:156
 msgid "Enter a valid hook name (letters, numbers, dashes and underscores only)."
 msgstr ""
 
@@ -418,68 +418,68 @@ msgstr ""
 msgid "Unknown schedule."
 msgstr ""
 
-#: includes/class-ajax.php:174
+#: includes/class-ajax.php:173
 msgid "Enter the first run as a date and time, or leave it blank to run as soon as possible."
 msgstr ""
 
-#: includes/class-ajax.php:193
+#: includes/class-ajax.php:191
 msgid "Arguments must be valid JSON (an array)."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-ajax.php:201
+#: includes/class-ajax.php:199
 msgid "Cron event \"%s\" is already scheduled to repeat with these arguments, so it was not added again. Trash the existing event first if you want to replace it."
 msgstr ""
 
-#: includes/class-ajax.php:218
+#: includes/class-ajax.php:216
 msgid "Event scheduled to run now. WP-Cron may run it before this list reloads, so it may not appear below."
 msgstr ""
 
-#: includes/class-ajax.php:219
+#: includes/class-ajax.php:217
 msgid "Event scheduled."
 msgstr ""
 
-#: includes/class-ajax.php:225
+#: includes/class-ajax.php:223
 msgid "Could not schedule the event. An identical event may already be scheduled."
 msgstr ""
 
-#: includes/class-ajax.php:282
+#: includes/class-ajax.php:281
 msgid "Invalid parameters."
 msgstr ""
 
-#: includes/class-ajax.php:289
+#: includes/class-ajax.php:288
 msgid "Cannot trash core WordPress cron events."
 msgstr ""
 
-#: includes/class-ajax.php:317
-#: includes/class-ajax.php:343
+#: includes/class-ajax.php:315
+#: includes/class-ajax.php:340
 msgid "Invalid trash ID."
 msgstr ""
 
-#: includes/class-ajax.php:351
+#: includes/class-ajax.php:348
 msgid "Cron event permanently deleted."
 msgstr ""
 
-#: includes/class-ajax.php:357
+#: includes/class-ajax.php:354
 msgid "Failed to delete cron event."
 msgstr ""
 
-#: includes/class-ajax.php:376
+#: includes/class-ajax.php:373
 msgid "Failed to empty the trash. The trashed events are still listed."
 msgstr ""
 
 #. translators: %s: number of events deleted
-#: includes/class-ajax.php:383
+#: includes/class-ajax.php:380
 msgid "%s cron event permanently deleted."
 msgid_plural "%s cron events permanently deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-ajax.php:406
+#: includes/class-ajax.php:403
 msgid "Failed to clear the logs. The database refused the request."
 msgstr ""
 
-#: includes/class-ajax.php:411
+#: includes/class-ajax.php:408
 msgid "Logs cleared successfully."
 msgstr ""
 
@@ -580,70 +580,83 @@ msgstr ""
 msgid "No scheduled event matches this hook, arguments and time."
 msgstr ""
 
-#: includes/class-cron.php:692
+#: includes/class-cron.php:678
+msgid "This event's arguments are not an array, so it cannot be moved to the trash. It was left scheduled."
+msgstr ""
+
+#: includes/class-cron.php:702
 msgid "The cron event could not be saved to the trash, so it was left scheduled."
 msgstr ""
 
-#: includes/class-cron.php:700
+#: includes/class-cron.php:710
 msgid "Cron event moved to trash. It will be permanently deleted in 30 days."
 msgstr ""
 
 #. translators: %s: reason WordPress gave
-#: includes/class-cron.php:716
+#: includes/class-cron.php:726
 msgid "The cron event could not be unscheduled (%s) and is still listed in the trash as well. It remains scheduled; permanently delete the trash entry rather than restoring it."
 msgstr ""
 
 #. translators: %s: reason WordPress gave
-#: includes/class-cron.php:726
+#: includes/class-cron.php:736
 msgid "The cron event could not be unscheduled (%s). It was left scheduled."
 msgstr ""
 
-#: includes/class-cron.php:804
+#: includes/class-cron.php:814
 msgid "Trashed event not found."
 msgstr ""
 
+#: includes/class-cron.php:826
+msgid "This trashed event's arguments are not an array, so it cannot be restored. Permanently delete the trash entry instead."
+msgstr ""
+
 #. translators: %s: cron hook name
-#: includes/class-cron.php:828
+#: includes/class-cron.php:845
 msgid "Cron event \"%s\" is already scheduled with these arguments, so it was not restored. Permanently delete the trash entry instead."
 msgstr ""
 
-#: includes/class-cron.php:846
+#: includes/class-cron.php:862
 msgid "Failed to restore cron event."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-cron.php:860
+#: includes/class-cron.php:876
 msgid "Cron event \"%s\" was scheduled again, but it could not be removed from the trash list. Permanently delete the trash entry; restoring it again is refused while the event is scheduled."
 msgstr ""
 
 #. translators: %s: cron hook name
-#: includes/class-cron.php:867
+#: includes/class-cron.php:883
 msgid "Cron event \"%s\" restored successfully."
 msgstr ""
 
+#. translators: %s: date and time of the next run
+#: includes/class-cron.php:885
+msgid "Its next run is %s."
+msgstr ""
+
 #. translators: 1: execution duration in seconds, 2: why rescheduling failed (one or more full sentences)
-#: includes/class-cron.php:979
+#: includes/class-cron.php:1037
 msgid "Cron event executed in %1$s second, but it could not be rescheduled. %2$s"
 msgid_plural "Cron event executed in %1$s seconds, but it could not be rescheduled. %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: execution duration in seconds
-#: includes/class-cron.php:991
+#: includes/class-cron.php:1049
 msgid "Cron event executed in %s second and rescheduled."
 msgid_plural "Cron event executed in %s seconds and rescheduled."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: execution duration in seconds
-#: includes/class-cron.php:997
+#: includes/class-cron.php:1055
 msgid "One-time event executed in %s second and removed from the schedule."
 msgid_plural "One-time event executed in %s seconds and removed from the schedule."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: execution duration in seconds
-#: includes/class-cron.php:1003
+#: includes/class-cron.php:1061
 msgid "Cron event executed in %s second (schedule unchanged)."
 msgid_plural "Cron event executed in %s seconds (schedule unchanged)."
 msgstr[0] ""
@@ -662,64 +675,77 @@ msgstr ""
 msgid "Add a server cron entry such as: */5 * * * * curl -s %s >/dev/null 2>&1 - or ask your host to confirm the existing one still runs."
 msgstr ""
 
-#: includes/class-doctor.php:130
+#: includes/class-doctor.php:134
 msgid "Your site cannot reach its own cron endpoint"
 msgstr ""
 
 #. translators: %s: the loopback error
-#: includes/class-doctor.php:133
+#: includes/class-doctor.php:137
 msgid "WP-Cron fires by the site requesting its own wp-cron.php, and that request is failing: %s"
 msgstr ""
 
-#: includes/class-doctor.php:134
+#: includes/class-doctor.php:138
 msgid "unknown error"
 msgstr ""
 
-#: includes/class-doctor.php:136
+#: includes/class-doctor.php:140
 msgid "Common causes: password protection / basic auth on the site, a firewall or security plugin blocking loopback requests, a maintenance page, or DNS that does not resolve from the server itself. Fix the loopback, or set DISABLE_WP_CRON and use a server cron."
 msgstr ""
 
-#: includes/class-doctor.php:144
+#: includes/class-doctor.php:148
 msgid "A previous cron run appears to have crashed"
 msgstr ""
 
-#: includes/class-doctor.php:145
+#: includes/class-doctor.php:149
 msgid "The doing_cron lock is older than ten minutes, which means a run started and never finished - usually a fatal error or timeout inside one scheduled task."
 msgstr ""
 
-#: includes/class-doctor.php:146
+#: includes/class-doctor.php:150
 msgid "The lock expires on its own, but if this recurs, check the Logs tab for the task that starts and never completes, and your PHP error log for the fatal."
 msgstr ""
 
-#: includes/class-doctor.php:154
+#: includes/class-doctor.php:158
 msgid "Cron can run, but the queue is behind"
 msgstr ""
 
-#: includes/class-doctor.php:155
+#: includes/class-doctor.php:160
+msgid "ALTERNATE_WP_CRON is set, so WP-Cron runs only when someone loads a page, and tasks are overdue. On low-traffic sites that can be hours apart; a long-running task can also starve everything scheduled after it."
+msgstr ""
+
+#: includes/class-doctor.php:161
 msgid "The site can reach its own wp-cron.php, yet tasks are overdue. On low-traffic sites WP-Cron only fires when someone visits; a long-running task can also starve everything scheduled after it."
 msgstr ""
 
-#: includes/class-doctor.php:156
+#: includes/class-doctor.php:162
 msgid "Overdue tasks run on the next visit to the site, or run one now with its Run button. For a permanent fix on a quiet site, set DISABLE_WP_CRON and add a server cron every 5 minutes; use the Logs tab to spot slow tasks."
 msgstr ""
 
-#: includes/class-doctor.php:163
+#: includes/class-doctor.php:169
 msgid "Cron is healthy"
 msgstr ""
 
-#: includes/class-doctor.php:165
+#: includes/class-doctor.php:188
 msgid "A system cron is in charge (DISABLE_WP_CRON is set) and nothing is meaningfully overdue."
 msgstr ""
 
-#: includes/class-doctor.php:166
+#: includes/class-doctor.php:192
+msgid "ALTERNATE_WP_CRON is set, so WP-Cron runs when pages load, and nothing is meaningfully overdue."
+msgstr ""
+
+#: includes/class-doctor.php:195
 msgid "The loopback test passed and nothing is meaningfully overdue."
 msgstr ""
 
+#. translators: 1: HTTP status code, 2: redirect target
+#: includes/class-doctor.php:263
+msgid "wp-cron.php answered HTTP %1$d with a redirect to %2$s. WP-Cron does not follow redirects, so cron never runs; make the WordPress Address and Site Address in Settings > General match the address the site really answers on."
+msgstr ""
+
 #. translators: %d: HTTP status code
-#: includes/class-doctor.php:236
+#: includes/class-doctor.php:276
 msgid "wp-cron.php answered HTTP %d"
 msgstr ""
 
-#: includes/class-tick-logger.php:175
+#: includes/class-tick-logger.php:183
 msgid "Cron callback did not complete (possible fatal error or timeout)."
 msgstr ""
