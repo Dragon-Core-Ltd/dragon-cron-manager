@@ -22,4 +22,15 @@ final class WporgPrepTest extends TestCase {
 
 		$this->assertDoesNotMatchRegularExpression( '/\$dcm_/', $code );
 	}
+
+	public function test_script_handles_and_the_js_object_use_the_plugin_name(): void {
+		$root  = dirname( __DIR__ );
+		$admin = (string) file_get_contents( $root . '/includes/class-admin.php' );
+		$js    = (string) file_get_contents( $root . '/admin/js/admin.js' );
+
+		$this->assertStringNotContainsString( "'dcm-admin'", $admin );
+		$this->assertStringNotContainsString( 'dcmAdmin', $admin . $js );
+		$this->assertStringContainsString( "'dragonCronManager'", $admin );
+		$this->assertStringContainsString( 'dragonCronManager.nonce', $js );
+	}
 }

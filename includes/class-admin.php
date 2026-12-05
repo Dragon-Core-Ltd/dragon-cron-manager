@@ -70,14 +70,14 @@ class Admin {
 		);
 
 		wp_enqueue_style(
-			'dcm-admin',
+			'dragon-cron-manager-admin',
 			DRAGONCRONMANAGER_PLUGIN_URL . 'admin/css/admin.css',
 			array( 'dragon-cron-manager-dragon-ui' ),
 			DRAGONCRONMANAGER_VERSION
 		);
 
 		wp_enqueue_script(
-			'dcm-admin',
+			'dragon-cron-manager-admin',
 			DRAGONCRONMANAGER_PLUGIN_URL . 'admin/js/admin.js',
 			array( 'jquery' ),
 			DRAGONCRONMANAGER_VERSION,
@@ -85,8 +85,8 @@ class Admin {
 		);
 
 		wp_localize_script(
-			'dcm-admin',
-			'dcmAdmin',
+			'dragon-cron-manager-admin',
+			'dragonCronManager',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'dragoncronmanager_admin_nonce' ),

@@ -306,7 +306,7 @@ login "$SUB_JAR" "$SUB" dcmscn-pass
 
 SCREEN_URL="$BASE/wp-admin/tools.php?page=dragon-cron-manager"
 SCREEN="$(curl -s -b "$ADMIN_JAR" "$SCREEN_URL")"
-NONCE="$(printf '%s' "$SCREEN" | sed -n 's/.*var dcmAdmin = {.*"nonce":"\([0-9a-f]*\)".*/\1/p' | head -1)"
+NONCE="$(printf '%s' "$SCREEN" | sed -n 's/.*var dragonCronManager = {.*"nonce":"\([0-9a-f]*\)".*/\1/p' | head -1)"
 if [ -z "$NONCE" ]; then
 	echo "could not scrape the admin nonce; aborting"
 	exit 1

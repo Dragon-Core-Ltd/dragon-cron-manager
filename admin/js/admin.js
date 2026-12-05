@@ -58,11 +58,11 @@
         $btn.addClass('dcm-running');
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_run_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 hook: hook,
                 args: JSON.stringify(args),
                 key: key,
@@ -78,7 +78,7 @@
                         location.reload();
                     }, 1000);
                 } else {
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                     // The event left the schedule even though it failed:
                     // reload (after the message can be read) so the row goes.
                     if (response.data.consumed) {
@@ -90,7 +90,7 @@
             },
             error: function() {
                 $btn.removeClass('dcm-running');
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -109,11 +109,11 @@
         $btn.addClass('dcm-running');
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_test_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 hook: hook,
                 args: JSON.stringify(args),
                 key: key
@@ -124,12 +124,12 @@
                 if (response.success) {
                     showToast(response.data.message, 'success');
                 } else {
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
                 $btn.removeClass('dcm-running');
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -138,7 +138,7 @@
      * Trash cron event (move to trash from events page)
      */
     $(document).on('click', '.dcm-trash-event', function() {
-        if (!confirm(dcmAdmin.i18n.confirmTrash)) {
+        if (!confirm(dragonCronManager.i18n.confirmTrash)) {
             return;
         }
 
@@ -151,11 +151,11 @@
         $btn.addClass('dcm-running');
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_trash_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 hook: hook,
                 key: key,
                 timestamp: timestamp
@@ -172,12 +172,12 @@
                     }, 1500);
                 } else {
                     $btn.removeClass('dcm-running');
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
                 $btn.removeClass('dcm-running');
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -186,7 +186,7 @@
      * Restore cron event from trash
      */
     $(document).on('click', '.dcm-restore-event', function() {
-        if (!confirm(dcmAdmin.i18n.confirmRestore)) {
+        if (!confirm(dragonCronManager.i18n.confirmRestore)) {
             return;
         }
 
@@ -197,11 +197,11 @@
         $btn.addClass('dcm-running');
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_restore_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 trash_id: trashId
             },
             success: function(response) {
@@ -216,12 +216,12 @@
                     }, 1500);
                 } else {
                     $btn.removeClass('dcm-running');
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
                 $btn.removeClass('dcm-running');
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -230,7 +230,7 @@
      * Permanently delete cron event from trash
      */
     $(document).on('click', '.dcm-delete-event', function() {
-        if (!confirm(dcmAdmin.i18n.confirmDelete)) {
+        if (!confirm(dragonCronManager.i18n.confirmDelete)) {
             return;
         }
 
@@ -241,11 +241,11 @@
         $btn.addClass('dcm-running');
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_delete_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 trash_id: trashId
             },
             success: function(response) {
@@ -256,12 +256,12 @@
                     showToast(response.data.message, 'success');
                 } else {
                     $btn.removeClass('dcm-running');
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
                 $btn.removeClass('dcm-running');
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -270,19 +270,19 @@
      * Empty all trash
      */
     $('#dcm-empty-trash').on('click', function() {
-        if (!confirm(dcmAdmin.i18n.confirmEmptyTrash)) {
+        if (!confirm(dragonCronManager.i18n.confirmEmptyTrash)) {
             return;
         }
 
         const $btn = $(this);
-        $btn.prop('disabled', true).text(dcmAdmin.i18n.running);
+        $btn.prop('disabled', true).text(dragonCronManager.i18n.running);
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_empty_trash',
-                nonce: dcmAdmin.nonce
+                nonce: dragonCronManager.nonce
             },
             success: function(response) {
                 if (response.success) {
@@ -291,13 +291,13 @@
                         location.reload();
                     }, 1000);
                 } else {
-                    $btn.prop('disabled', false).text(dcmAdmin.i18n.emptyTrash);
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    $btn.prop('disabled', false).text(dragonCronManager.i18n.emptyTrash);
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
-                $btn.prop('disabled', false).text(dcmAdmin.i18n.emptyTrash);
-                showToast(dcmAdmin.i18n.error, 'error');
+                $btn.prop('disabled', false).text(dragonCronManager.i18n.emptyTrash);
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -306,19 +306,19 @@
      * Clear logs
      */
     $('#dcm-clear-logs').on('click', function() {
-        if (!confirm(dcmAdmin.i18n.confirmClear)) {
+        if (!confirm(dragonCronManager.i18n.confirmClear)) {
             return;
         }
 
         const $btn = $(this);
-        $btn.prop('disabled', true).text(dcmAdmin.i18n.running);
+        $btn.prop('disabled', true).text(dragonCronManager.i18n.running);
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_clear_logs',
-                nonce: dcmAdmin.nonce
+                nonce: dragonCronManager.nonce
             },
             success: function(response) {
                 if (response.success) {
@@ -327,13 +327,13 @@
                         location.reload();
                     }, 1000);
                 } else {
-                    $btn.prop('disabled', false).text(dcmAdmin.i18n.clearLogs);
-                    showToast(response.data.message || dcmAdmin.i18n.error, 'error');
+                    $btn.prop('disabled', false).text(dragonCronManager.i18n.clearLogs);
+                    showToast(response.data.message || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
-                $btn.prop('disabled', false).text(dcmAdmin.i18n.clearLogs);
-                showToast(dcmAdmin.i18n.error, 'error');
+                $btn.prop('disabled', false).text(dragonCronManager.i18n.clearLogs);
+                showToast(dragonCronManager.i18n.error, 'error');
             }
         });
     });
@@ -347,18 +347,18 @@
         const $panel = $('.dcm-doctor-results');
         const $findings = $panel.find('.dcm-doctor-findings');
 
-        $btn.prop('disabled', true).text(dcmAdmin.i18n.diagnosing);
+        $btn.prop('disabled', true).text(dragonCronManager.i18n.diagnosing);
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             method: 'POST',
             data: {
                 action: 'dragoncronmanager_diagnose',
-                nonce: dcmAdmin.nonce
+                nonce: dragonCronManager.nonce
             },
             success: function(response) {
                 if (!response.success) {
-                    showToast((response.data && response.data.message) || dcmAdmin.i18n.error, 'error');
+                    showToast((response.data && response.data.message) || dragonCronManager.i18n.error, 'error');
                     return;
                 }
                 $findings.empty();
@@ -375,10 +375,10 @@
                 $panel.prop('hidden', false);
             },
             error: function() {
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             },
             complete: function() {
-                $btn.prop('disabled', false).text(dcmAdmin.i18n.diagnose);
+                $btn.prop('disabled', false).text(dragonCronManager.i18n.diagnose);
             }
         });
     });
@@ -404,7 +404,7 @@
         const args = ($('#dcm-ae-args').val() || '').trim() || '[]';
 
         if (!hook) {
-            showToast(dcmAdmin.i18n.enterHook, 'error');
+            showToast(dragonCronManager.i18n.enterHook, 'error');
             return;
         }
 
@@ -414,11 +414,11 @@
         $btn.prop('disabled', true);
 
         $.ajax({
-            url: dcmAdmin.ajaxUrl,
+            url: dragonCronManager.ajaxUrl,
             type: 'POST',
             data: {
                 action: 'dragoncronmanager_add_event',
-                nonce: dcmAdmin.nonce,
+                nonce: dragonCronManager.nonce,
                 hook: hook,
                 schedule: schedule,
                 local_time: timeVal,
@@ -433,11 +433,11 @@
                     }
                     location.reload();
                 } else {
-                    showToast((response.data && response.data.message) || dcmAdmin.i18n.error, 'error');
+                    showToast((response.data && response.data.message) || dragonCronManager.i18n.error, 'error');
                 }
             },
             error: function() {
-                showToast(dcmAdmin.i18n.error, 'error');
+                showToast(dragonCronManager.i18n.error, 'error');
             },
             complete: function() {
                 $btn.prop('disabled', false);
