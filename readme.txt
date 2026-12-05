@@ -76,7 +76,7 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 == Changelog ==
 
 = 1.0.17 =
-* Now requires WordPress 6.2 or later. Sites on WordPress 6.0 or 6.1 keep 1.0.16 and are not offered this update.
+* Now requires WordPress 6.2 or later. On WordPress 6.0 or 6.1, keep using 1.0.16.
 * Translations now load from WordPress.org language packs.
 * Fields in the Add Event form show focus in your admin colour scheme instead of a red ring that looked like an error.
 * Every database query is now prepared by WordPress, including the table name. Nothing changes for your log, trash or settings.
