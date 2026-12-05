@@ -1,24 +1,24 @@
 === Dragon Cron Manager ===
 Contributors: dragoncoreltd
 Tags: cron, scheduled tasks, wp-cron, debug, developer
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.16
+Stable tag: 1.0.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-View, manage, and debug WordPress cron jobs with ease. Features trash bin recovery, test mode, and execution logging.
+View, manage, and debug WordPress cron jobs. Includes a trash bin for removed events, a test mode, and a run log.
 
 == Description ==
 
-Dragon Cron Manager gives you complete visibility and control over WordPress scheduled tasks (WP-Cron).
+Dragon Cron Manager lists and manages WordPress scheduled tasks (WP-Cron) under Tools > Cron Manager.
 
 **Key Features:**
 
 * **Cron Dashboard** - See all scheduled events with hook names, schedules, and next run times
 * **Run Now** - Execute any cron job and automatically reschedule the next run
-* **Test Mode** - Run a cron without changing its schedule (perfect for debugging)
+* **Test Mode** - Run a cron without changing its schedule (useful for debugging)
 * **Trash Bin** - Deleted crons go to trash and can be restored for 30 days
 * **Run Log** - Track when crons ran, how long they took, and any errors
 * **Health Check + Cron Doctor** - Overdue and config issues at a glance, plus a one-click diagnosis that tells you WHY cron is stuck: missing system cron (with the crontab line), failing loopback (with the exact error), or a crashed run holding the lock
@@ -26,12 +26,12 @@ Dragon Cron Manager gives you complete visibility and control over WordPress sch
 
 **What makes it different:**
 
-* **Trash bin recovery** - Accidentally deleted a cron? Restore it with one click. Other plugins delete permanently.
+* **Trash bin recovery** - Removed a cron by mistake? Restore it with one click.
 * **Test mode** - Run a cron without rescheduling. Great for debugging without disrupting schedules.
 * **Clear tooltips** - Every action button explains what it does on hover.
-* **Modern UI** - Clean, intuitive interface that matches WordPress admin styling.
+* **WordPress-style screens** - Built on the standard WordPress admin tables, tabs and buttons.
 
-**Perfect for:**
+**Useful for:**
 
 * Debugging cron-related issues
 * Monitoring plugin scheduled tasks
@@ -59,7 +59,7 @@ No. WP-Cron is WordPress's built-in task scheduler that runs on page loads. For 
 
 = Can I recover a deleted cron event? =
 
-Yes! Unlike other cron plugins, Dragon Cron Manager has a Trash Bin. Deleted crons are kept for 30 days and can be restored with one click. After 30 days, they are automatically purged.
+Yes. Dragon Cron Manager has a Trash Bin. Deleted crons are kept for 30 days and can be restored with one click. After 30 days, they are automatically purged.
 
 = Can I break my site by deleting cron events? =
 
@@ -74,6 +74,13 @@ No. Logging is lightweight, and a daily cleanup deletes entries older than 7 day
 A cron is overdue when its scheduled time has passed but it hasn't run yet. This usually happens because WP-Cron only runs when someone visits your site. In development environments with no traffic, crons can pile up.
 
 == Changelog ==
+
+= 1.0.17 =
+* Now requires WordPress 6.2 or later. Sites on WordPress 6.0 or 6.1 keep 1.0.16 and are not offered this update.
+* Translations now load from WordPress.org language packs.
+* Fields in the Add Event form show focus in your admin colour scheme instead of a red ring that looked like an error.
+* Every database query is now prepared by WordPress, including the table name. Nothing changes for your log, trash or settings.
+* Removed four unused screenshot images from the plugin, so the download is about 1.5 MB smaller.
 
 = 1.0.16 =
 * Fixed: with run logging on, an event whose arguments use named keys (for example user_id => 7) failed on every automatic run before its own callback ran, and a one-time event was lost. Such events run and are logged again.
@@ -160,6 +167,9 @@ A cron is overdue when its scheduled time has passed but it hasn't run yet. This
 * Tooltips explaining each action
 
 == Upgrade Notice ==
+
+= 1.0.17 =
+Requires WordPress 6.2 or later. Translations load from WordPress.org language packs.
 
 = 1.0.16 =
 Events with named-key arguments run again while logging is on, and Restore keeps an event's time.

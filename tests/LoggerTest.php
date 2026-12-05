@@ -16,7 +16,7 @@ final class LoggerTest extends TestCase {
 
 	public function test_clear_logs_returns_true_when_truncate_succeeds(): void {
 		$this->assertTrue( ( new Logger() )->clear_logs() );
-		$this->assertStringContainsString( 'TRUNCATE TABLE wp_dcm_log', $GLOBALS['wpdb']->queries[0] );
+		$this->assertStringContainsString( 'TRUNCATE TABLE `wp_dcm_log`', $GLOBALS['wpdb']->queries[0] );
 	}
 
 	public function test_clear_logs_returns_false_when_truncate_fails(): void {

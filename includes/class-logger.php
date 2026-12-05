@@ -147,25 +147,30 @@ class Logger {
 	public function get_logs( int $limit = 50, int $offset = 0, string $hook = '' ): array {
 		global $wpdb;
 
-		$where  = '';
-		$params = array();
-
 		if ( ! empty( $hook ) ) {
-			$where    = 'WHERE hook = %s';
-			$params[] = $hook;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
+			$results = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE hook = %s ORDER BY start_time DESC LIMIT %d OFFSET %d',
+					$this->table,
+					$hook,
+					$limit,
+					$offset
+				),
+				ARRAY_A
+			);
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
+			$results = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i ORDER BY start_time DESC LIMIT %d OFFSET %d',
+					$this->table,
+					$limit,
+					$offset
+				),
+				ARRAY_A
+			);
 		}
-
-		$params[] = $limit;
-		$params[] = $offset;
-
-		$query = "SELECT * FROM {$this->table} {$where} ORDER BY start_time DESC LIMIT %d OFFSET %d";
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL,PluginCheck.Security.DirectDB -- Query safely built with prepare(); table from $wpdb->prefix.
-		$results = $wpdb->get_results(
-			$wpdb->prepare( $query, ...$params ),
-			ARRAY_A
-		);
-		// phpcs:enable
 
 		return is_array( $results ) ? $results : array();
 	}
@@ -183,15 +188,15 @@ class Logger {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
 			return (int) $wpdb->get_var(
 				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-					"SELECT COUNT(*) FROM {$this->table} WHERE hook = %s",
+					'SELECT COUNT(*) FROM %i WHERE hook = %s',
+					$this->table,
 					$hook
 				)
 			);
 		}
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe, constructed from $wpdb->prefix
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->table ) );
 	}
 
 	/**
@@ -207,11 +212,11 @@ class Logger {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-				"SELECT * FROM {$this->table}
+				'SELECT * FROM %i
                  WHERE hook = %s
                  ORDER BY start_time DESC
-                 LIMIT %d",
+                 LIMIT %d',
+				$this->table,
 				$hook,
 				$limit
 			),
@@ -229,22 +234,21 @@ class Logger {
 	public function get_stats(): array {
 		global $wpdb;
 
-        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe, constructed from $wpdb->prefix
-		$total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table}" );
-		$completed    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table} WHERE status = 'completed'" );
-		$errors       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table} WHERE status = 'error'" );
-		$avg_duration = (float) $wpdb->get_var( "SELECT AVG(duration) FROM {$this->table} WHERE duration IS NOT NULL" );
-        // phpcs:enable
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
+		$total        = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->table ) );
+		$completed    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'completed'", $this->table ) );
+		$errors       = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'error'", $this->table ) );
+		$avg_duration = (float) $wpdb->get_var( $wpdb->prepare( 'SELECT AVG(duration) FROM %i WHERE duration IS NOT NULL', $this->table ) );
 
 		// Get today's count.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
 		$today = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-				"SELECT COUNT(*) FROM {$this->table} WHERE DATE(start_time) = %s",
+				'SELECT COUNT(*) FROM %i WHERE DATE(start_time) = %s',
+				$this->table,
 				current_time( 'Y-m-d' )
 			)
 		);
+		// phpcs:enable
 
 		return array(
 			'total'        => $total,
@@ -275,8 +279,8 @@ class Logger {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
 		$wpdb->query(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name built from $wpdb->prefix.
-				"DELETE FROM {$this->table} WHERE start_time < %s",
+				'DELETE FROM %i WHERE start_time < %s',
+				$this->table,
 				$cutoff
 			)
 		);
@@ -289,8 +293,8 @@ class Logger {
 	 */
 	public function clear_logs(): bool {
 		global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is safe, constructed from $wpdb->prefix
-		return false !== $wpdb->query( "TRUNCATE TABLE {$this->table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom logging table.
+		return false !== $wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $this->table ) );
 	}
 
 	/**

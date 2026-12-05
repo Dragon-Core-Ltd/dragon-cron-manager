@@ -37,6 +37,6 @@ final class ReviewUninstallTest extends TestCase {
 		$this->assertStringNotContainsString( "'dcm\\_%'", $sql );
 		$this->assertStringNotContainsString( 'transient\\_dcm', $sql );
 		$this->assertStringNotContainsString( 'timeout\\_dcm', $sql );
-		$this->assertStringContainsString( "option_name LIKE 'dragoncronmanager\\_%'", $sql );
+		$this->assertStringContainsString( "option_name LIKE 'dragoncronmanager\\\\_%'", $sql );
 	}
 }

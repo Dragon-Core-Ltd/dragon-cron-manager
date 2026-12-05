@@ -35,7 +35,7 @@ None until a Lucide icon ships. The icon PNGs in `wporg-assets/dragon-cron-manag
 
 ## Listing art
 
-`wporg-assets/dragon-cron-manager/` holds banner-1544x500.png and banner-772x250.png (August 2026) and the placeholder icon PNGs. None is confirmed as approved: nothing goes to SVN assets until Rich says yes. The four PNGs in the plugin's own `assets/images/` (screenshot-1-events.png to screenshot-4-schedules.png) are not used by any code; listing screenshots belong in SVN assets, named screenshot-1.png and so on, after approval. Not part of the automated release.
+`wporg-assets/dragon-cron-manager/` holds banner-1544x500.png and banner-772x250.png (August 2026) and the placeholder icon PNGs. None is confirmed as approved: nothing goes to SVN assets until Rich says yes. The four unused PNGs that used to sit in the plugin's own `assets/images/` (screenshot-1-events.png to screenshot-4-schedules.png) were removed in 1.0.17 and remain in git history; listing screenshots belong in SVN assets, named screenshot-1.png and so on, after approval. Not part of the automated release.
 
 ## Store row
 

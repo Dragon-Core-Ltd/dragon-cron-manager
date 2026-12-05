@@ -301,8 +301,8 @@ class Doctor {
 		}
 
 		$table = $wpdb->prefix . 'dcm_log';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Single MAX() over the custom log table on demand; table name is plugin-built, matching Logger's queries (plugin supports WP 6.0, predating %i).
-		$latest = $wpdb->get_var( "SELECT MAX(start_time) FROM {$table} WHERE source = 'auto'" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Single MAX() over the custom log table on demand.
+		$latest = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(start_time) FROM %i WHERE source = 'auto'", $table ) );
 
 		return $latest ? self::log_timestamp( (string) $latest ) : 0;
 	}

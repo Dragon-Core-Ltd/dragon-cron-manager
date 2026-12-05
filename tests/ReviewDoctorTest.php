@@ -219,6 +219,6 @@ final class ReviewDoctorTest extends TestCase {
 				$query = $sql;
 			}
 		}
-		$this->assertStringContainsString( "WHERE source = 'auto'", $query );
+		$this->assertSame( "SELECT MAX(start_time) FROM `wp_dcm_log` WHERE source = 'auto'", $query );
 	}
 }

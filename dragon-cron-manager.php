@@ -3,14 +3,14 @@
  * Plugin Name: Dragon Cron Manager
  * Plugin URI: https://dragoncore.ltd/plugins/dragon-cron-manager
  * Description: View, manage, and debug WordPress cron jobs. See all scheduled events, run them manually, and track execution history.
- * Version: 1.0.16
+ * Version: 1.0.17
  * Author: Dragon Core
  * Author URI: https://dragoncore.ltd
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: dragon-cron-manager
  * Domain Path: /languages
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP: 8.0
  */
 
@@ -21,14 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Plugin constants - DCM is the standard prefix for Dragon Cron Manager.
-// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-define( 'DRAGONCRONMANAGER_VERSION', '1.0.16' );
+// Plugin constants.
+define( 'DRAGONCRONMANAGER_VERSION', '1.0.17' );
 define( 'DRAGONCRONMANAGER_PLUGIN_FILE', __FILE__ );
 define( 'DRAGONCRONMANAGER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRAGONCRONMANAGER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'DRAGONCRONMANAGER_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
-// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
 
 // Load plugin classes
 require_once DRAGONCRONMANAGER_PLUGIN_DIR . 'includes/class-plugin.php';
@@ -54,14 +52,6 @@ function dragoncronmanager_deactivate() {
 	Plugin::deactivate();
 }
 register_deactivation_hook( __FILE__, __NAMESPACE__ . '\dragoncronmanager_deactivate' );
-
-/**
- * Load bundled translations.
- */
-function dragoncronmanager_load_textdomain() {
-	load_plugin_textdomain( 'dragon-cron-manager', false, dirname( DRAGONCRONMANAGER_PLUGIN_BASENAME ) . '/languages' );
-}
-add_action( 'init', __NAMESPACE__ . '\dragoncronmanager_load_textdomain', 0 );
 
 /**
  * Initialize the plugin

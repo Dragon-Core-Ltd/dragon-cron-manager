@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
 defined( 'MINUTE_IN_SECONDS' ) || define( 'MINUTE_IN_SECONDS', 60 );
 defined( 'HOUR_IN_SECONDS' ) || define( 'HOUR_IN_SECONDS', 3600 );
 defined( 'DAY_IN_SECONDS' ) || define( 'DAY_IN_SECONDS', 86400 );
+defined( 'ARRAY_A' ) || define( 'ARRAY_A', 'ARRAY_A' );
 
 // Test state: cron store keyed like WordPress's cron array, an option store,
 // a queue of forced results for the schedule/unschedule stubs, and a switch
@@ -178,8 +179,12 @@ class DragonCronManager_Test_Wpdb {
 		}
 		foreach ( $args as $arg ) {
 			$query = preg_replace_callback(
-				'/%[dsf]/',
+				'/%[dsfi]/',
 				static function ( $m ) use ( $arg ) {
+					// Core: %i quotes an identifier in backticks, doubling any backtick.
+					if ( '%i' === $m[0] ) {
+						return '`' . str_replace( '`', '``', (string) $arg ) . '`';
+					}
 					if ( '%d' === $m[0] ) {
 						return (string) (int) $arg;
 					}

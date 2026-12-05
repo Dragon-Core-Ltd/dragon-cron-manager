@@ -2,7 +2,7 @@
 
 **View, manage, and debug WordPress cron jobs with ease. Features trash bin recovery, test mode, and execution logging.**
 
-Requires WordPress 6.0+ · PHP 8.0+ · [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html)
+Requires WordPress 6.2+ · PHP 8.0+ · [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 Part of the [Dragon Core](https://dragoncore.ltd) plugin family — download it free from the [plugin page](https://dragoncore.ltd/plugins/dragon-cron-manager).
 

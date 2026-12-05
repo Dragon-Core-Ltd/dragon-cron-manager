@@ -340,23 +340,23 @@ $dragoncronmanager_status_labels   = array(
 							<td colspan="5"><?php esc_html_e( 'No log entries yet.', 'dragon-cron-manager' ); ?></td>
 						</tr>
 					<?php else : ?>
-						<?php foreach ( $logs as $dcm_log ) : ?>
-							<?php $dcm_source = ( isset( $dcm_log['source'] ) && 'auto' === $dcm_log['source'] ) ? 'auto' : 'manual'; ?>
-							<tr class="dcm-log-<?php echo esc_attr( $dcm_log['status'] ); ?>">
-								<td><code><?php echo esc_html( $dcm_log['hook'] ); ?></code></td>
+						<?php foreach ( $logs as $dragoncronmanager_log ) : ?>
+							<?php $dragoncronmanager_source = ( isset( $dragoncronmanager_log['source'] ) && 'auto' === $dragoncronmanager_log['source'] ) ? 'auto' : 'manual'; ?>
+							<tr class="dcm-log-<?php echo esc_attr( $dragoncronmanager_log['status'] ); ?>">
+								<td><code><?php echo esc_html( $dragoncronmanager_log['hook'] ); ?></code></td>
 								<td>
-									<span class="dcm-source dcm-source-<?php echo esc_attr( $dcm_source ); ?>">
-										<?php echo 'auto' === $dcm_source ? esc_html__( 'Automatic', 'dragon-cron-manager' ) : esc_html__( 'Manual', 'dragon-cron-manager' ); ?>
+									<span class="dcm-source dcm-source-<?php echo esc_attr( $dragoncronmanager_source ); ?>">
+										<?php echo 'auto' === $dragoncronmanager_source ? esc_html__( 'Automatic', 'dragon-cron-manager' ) : esc_html__( 'Manual', 'dragon-cron-manager' ); ?>
 									</span>
 								</td>
-								<td><?php echo esc_html( wp_date( $dragoncronmanager_datetime_format, (int) strtotime( get_gmt_from_date( $dcm_log['start_time'] ) . ' UTC' ) ) ); ?></td>
+								<td><?php echo esc_html( wp_date( $dragoncronmanager_datetime_format, (int) strtotime( get_gmt_from_date( $dragoncronmanager_log['start_time'] ) . ' UTC' ) ) ); ?></td>
 								<td>
-									<?php if ( $dcm_log['duration'] ) : ?>
+									<?php if ( $dragoncronmanager_log['duration'] ) : ?>
 										<?php
 										printf(
 											/* translators: %s: duration in seconds */
 											esc_html__( '%ss', 'dragon-cron-manager' ),
-											esc_html( number_format_i18n( $dcm_log['duration'], 3 ) )
+											esc_html( number_format_i18n( $dragoncronmanager_log['duration'], 3 ) )
 										);
 										?>
 									<?php else : ?>
@@ -364,11 +364,11 @@ $dragoncronmanager_status_labels   = array(
 									<?php endif; ?>
 								</td>
 								<td>
-									<span class="dcm-status dcm-status-<?php echo esc_attr( $dcm_log['status'] ); ?>">
-										<?php echo esc_html( $dragoncronmanager_status_labels[ $dcm_log['status'] ] ?? $dcm_log['status'] ); ?>
+									<span class="dcm-status dcm-status-<?php echo esc_attr( $dragoncronmanager_log['status'] ); ?>">
+										<?php echo esc_html( $dragoncronmanager_status_labels[ $dragoncronmanager_log['status'] ] ?? $dragoncronmanager_log['status'] ); ?>
 									</span>
-									<?php if ( ! empty( $dcm_log['error_message'] ) ) : ?>
-										<br><small class="dcm-error-msg"><?php echo esc_html( $dcm_log['error_message'] ); ?></small>
+									<?php if ( ! empty( $dragoncronmanager_log['error_message'] ) ) : ?>
+										<br><small class="dcm-error-msg"><?php echo esc_html( $dragoncronmanager_log['error_message'] ); ?></small>
 									<?php endif; ?>
 								</td>
 							</tr>

@@ -48,8 +48,8 @@ final class UninstallOptInTest extends TestCase {
 
 		if ( $deletes ) {
 			$sql = implode( "\n", $GLOBALS['wpdb']->queries );
-			$this->assertStringContainsString( 'DROP TABLE IF EXISTS wp_dcm_log', $sql );
-			$this->assertStringContainsString( "DELETE FROM wp_options WHERE option_name LIKE 'dragoncronmanager", $sql );
+			$this->assertStringContainsString( 'DROP TABLE IF EXISTS `wp_dcm_log`', $sql );
+			$this->assertStringContainsString( "DELETE FROM `wp_options` WHERE option_name LIKE 'dragoncronmanager", $sql );
 			$this->assertFalse( wp_next_scheduled( 'dragoncronmanager_cleanup_logs' ) );
 		} else {
 			$this->assertSame( array(), $GLOBALS['wpdb']->queries );
