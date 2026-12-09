@@ -2,7 +2,7 @@
 Contributors: dragoncoreltd
 Tags: cron, scheduled tasks, wp-cron, debug, developer
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
 Stable tag: 1.0.17
 License: GPLv2 or later
