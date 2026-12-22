@@ -113,6 +113,27 @@ final class AjaxTest extends TestCase {
 		$this->assertSame( gmmktime( 8, 30, 0, 1, 15, 2031 ), wp_next_scheduled( 'my_added_hook' ) );
 	}
 
+	public function test_add_event_rejects_a_first_run_in_the_site_clock_gap(): void {
+		$GLOBALS['dragoncronmanager_test_timezone'] = 'Europe/Berlin';
+		// On this date the clock jumps from 01:59 to 03:00.
+		$_POST = array(
+			'hook'       => 'my_added_hook',
+			'schedule'   => '',
+			'local_time' => '2031-03-30T02:30',
+			'args'       => '[]',
+		);
+
+		$this->assertFalse( $this->call( 'handle_add_event' )->success );
+		$this->assertFalse( wp_next_scheduled( 'my_added_hook' ) );
+	}
+
+	public function test_site_time_accepts_both_sides_of_the_clock_gap(): void {
+		$tz = new DateTimeZone( 'Europe/Berlin' );
+		$this->assertSame( gmmktime( 0, 59, 59, 3, 30, 2031 ), Cron::site_time_to_timestamp( '2031-03-30 01:59:59', $tz ) );
+		$this->assertNull( Cron::site_time_to_timestamp( '2031-03-30T02:30:15', $tz ) );
+		$this->assertSame( gmmktime( 1, 0, 0, 3, 30, 2031 ), Cron::site_time_to_timestamp( '2031-03-30T03:00', $tz ) );
+	}
+
 	public function test_add_event_accepts_seconds_in_the_first_run(): void {
 		$_POST = array(
 			'hook'       => 'my_added_hook',
