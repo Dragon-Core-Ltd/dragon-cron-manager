@@ -459,7 +459,9 @@ class Cron {
 			$date   = \DateTimeImmutable::createFromFormat( $format, $value, $tz );
 			$errors = \DateTimeImmutable::getLastErrors();
 			if ( false !== $date && ( false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) ) {
-				return $date->getTimestamp();
+				// PHP silently moves a time in a daylight saving gap forward.
+				// Check that the instant still represents the requested local time.
+				return $date->format( substr( $format, 1 ) ) === $value ? $date->getTimestamp() : null;
 			}
 		}
 
